@@ -1,0 +1,22 @@
+# .gitignore for portfolio repo
+# Raw data
+Reviews.csv
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Model/cache artifacts
+.cache/
+*.pt
+*.bin

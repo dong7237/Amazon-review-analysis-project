@@ -1,0 +1,283 @@
+=== PAGE 1 ===
+
+아마존 리뷰 데이터를 활용한 건설적 비판 리뷰 탐색 프로젝
+트
+프로젝트 진행자: (강희원, 장주영)
+프로젝트 내 역할 (강희원)
+회귀 모형 구축: 베타 회귀 모델 구축 및 토픽/감성/변수의 영향(계수) 해석 및 유의성 검정(T-test) 수행
+토픽 모델링 수행: TFIDF 기반 NMF 토픽 모델링으로 주요 토픽을 도출하고, 토픽 수(k) 탐색 및 해석 가능한 토픽 라벨링 진행
+분석 결과 검증: 임베딩(sentence-transformers) 및 코사인 유사도 측정으로 선별된 리뷰 비교
+프로젝트 기간: 2025.10 ~ 2025.11
+포트폴리오 작성일: 2026.01
+프로젝트 요약
+“감춰야 할 리뷰는 무엇이고, 보여줘야 할 리뷰는 무엇인가?ˮ
+현재 리뷰 시스템은 필터링이 없으면 무분별한 비난에 노출되어 매출에 타격을 주고, 과도한 필터링을 하면 인위적인 호평만 남아 플랫폼의 신뢰도
+가 하락하는 딜레마에 직면해 있습니다.
+따라서 본 프로젝트는 무조건적인 악성 리뷰 차단이나 조작된 호평 대신, 안전하고 유용한 비판을 선별적으로 노출함으로써 플랫폼의 신뢰도와 매
+출 방어를 동시에 달성할 수 있는 데이터 기반 솔루션을 제시합니다.
+프로젝트에서는 56만 개 이상의 Amazon 소비자 리뷰 데이터를 활용하여, 다음과 같은 2단계 필터링 파이프라인을 구축했습니다.
+ 부정적인 리뷰의 정보 가치 탐색
+a 어떤 내용의 리뷰가 소비자에게 도움이 되는가?
+ 리스크 제거
+a 매출에 악영향을 미칠 수 있는 내용을 포함하는가?
+결과적으로 위 2단계를 거쳐 선별된 리뷰들의 평균 ‘유용성ʼ 값은 대조군에 비해 약 15.3% 높았으며, 이는 통계적으로 유의했습니다.
+‘유용성(helpfulness)ʼ은 아래 리뷰에서 유용에 투표한 값의 비율을 의미합니다.
+프로젝트 배경 및 목표
+아마존 리뷰 데이터를 활용한 건설적 비판 리뷰 탐색 프로젝트 1
+
+=== PAGE 2 ===
+
+“만약 배달을 시키려는데, 별점 5.0점에 호평만 가득하다면..
+이 가게를 믿을 수 있을까요?ˮ
+소비자 중 일부는 이런 상황을 조작되었다고 의심합니다. 관련 연구에서는 긍정적 메시지만 전달하기보다 부정적 메시지를 섞었을 때 소비자들의
+신뢰도가 높아졌음을 발견하기도 했습니다. (Doh & Hwang, 2009)
+이는 부정적 리뷰라도 공개해야 소비자의 신뢰를 제고할 수 있음을 의미합니다. 그러나 부정적 리뷰는 매출에 악영향을 끼칠 수 있는 만큼, 어떤 부
+정적 리뷰를 공개할지 그 기준을 정하는 것이 필요합니다.
+하지만 지금까지 부정적 리뷰의 유용성에 대해 탐구한 시도는 매우 부족했습니다. 특히 긍정과 부정을 나눠 분석하기보다, 유용성(helpfulness)
+지표를 사용하여 ‘도움되는 리뷰ʼ 예측 모델을 수립하는데 집중했습니다. 그러나 이는 ‘왜 그 리뷰가 도움이 되는가?ʼ 에 대해 답하기 어려우며, 소
+비자들이 긍/부정적 리뷰의 유용성을 다르게 인식할 가능성을 간과하는 한계점이 존재합니다.
+따라서 본 프로젝트는 부정적 리뷰 중 어떤 요소가 소비자들이 느끼는 ‘유용성ʼ에 영향을 미치는지 탐구합니다. 특히 회귀분석을 통해 그 요소들의
+영향을 정량적으로 평가함으로써, ‘왜 그 리뷰가 도움이 되는가?ʼ에 답하여 기존 시도와 차별점을 주고자 했습니다.
+추가적으로 부정적 리뷰를 공개했을 때 매출에 타격을 줄 수 있는 리스크가 있음을 고려하여, 이를 식별하는 필터를 추가함으로써 실무적 시사점을
+더하였습니다.
+데이터
+프로젝트 진행을 위해서는 종속변수가되는 유용성 지표와 독립변수의 소스가 될 텍스트 데이터, 부정적인 리뷰를 식별하기 위한 리뷰 점수가 필요
+했습니다.
+아쉽게도 국내에서 찾은 공개 데이터셋에는 위 데이터를 모두 확보하기 어려웠습니다. 특히 유용성 지표는 더욱 찾기 어려웠습니다. 결국 해외 데
+이터로 눈을 돌렸는데, 운 좋게도 위 요소들을 모두 포함하는 Amazon의 판매 데이터세트를 찾을 수 있었습니다.
+데이터 특징
+HelpfulnessNumerator HelpfulnessDenominator
+Id ProductId UserId Score Text
+(유용함에 투표한 수) (전체 투표 수)
+I have bought
+several of the
+1 B001E A3S 1 1 5
+Vitality canned
+dog…
+Product
+arrived labeled
+2 B0081 A1D 0 0 1 as Jumbo
+Salted
+Peanuts...
+This is a
+confection that
+3 B000L ABN 1 1 4
+has been
+around a few…
+If you are
+looking for the
+4 B000U A39 3 3 2
+secret
+ingredient in …
+본 데이터는 568,454건에 이르는 대규모 리뷰 데이터를 포함하고 있으며, 분석을 위해 리뷰가 포함된 ‘Textʼ열과 유용성을 다루는
+‘HelpfulnessNumeratorʼ, ‘HelpfulnessDenominator‘열, 부정적 리뷰를 추출하기 위한 ‘Scoreʼ열을 사용하였습니다.
+분석 방법론
+“리뷰가 어떤 토픽일 때 유용성이 높아질까?ˮ
+프로젝트를 위해 비정형 데이터를 정량적 분석을 진행하고, 그 결과를 해석하여 인사이트를 얻어내야 했습니다. 따라서 정량적 분석을 위한 방법론
+으로 회귀 분석을, 해석 가능성을 위해 토픽 모델링을 사용해야 한다고 판단했습니다.
+토픽 모델링은 LDA 방식이 널리 사용되지만, 리뷰와 같이 짧은 텍스트의 경우 NMF 방식이 적합합니다. 따라서 NMF 토픽 모델링을 선택했고 이
+에 적합한 벡터화 방식인 TFIDF를 적용했습니다. 토픽 모델링 결과로 각 토픽에 대한 가중치가 도출되는데, 이를 독립변수로 사용하여, ‘어떤 토
+픽의 리뷰일 때 유용성이 높아지는가?ʼ를 관찰하고자 했습니다.
+회귀 모형은 Beta 회귀를 사용했습니다. 이는 종속변수가 단순히 ‘유용함에 투표한 수ʼ가 아니라, ‘전체 투표에서 유용함에 투표한 비율ʼ 이므로,
+0~1 사이의 연속된 값이기 때문입니다.
+순수하게 토픽 가중치의 영향만을 반영하기 위해 통제변수로 감성(polarity), 리뷰 길이, 가독성 지수를 사용했습니다. 극단적인 감정의 표출이 유
+용성에 영향을 미칠 수 있고, 리뷰가 길수록, 가독성 지수가 높을수록 유용할 수 있을 것이라 판단했기 때문입니다.
+아마존 리뷰 데이터를 활용한 건설적 비판 리뷰 탐색 프로젝트 2
+
+=== PAGE 3 ===
+
+본 프로젝트의 마지막은 ‘그래서 얼마나 도움이 되는가?ʼ를 답하며 마무리 지었습니다. 유용성을 높이는 토픽 가중치가 평균 미만인 그룹과, 평균
+이상인 그룹을 분류해서 유용성의 차이를 T-test로 검정했습니다.
+사용한 기술 스택 및 과정
+분석 환경 및 주요 라이브러리
+Jupyter (pandas, numpy, matplotlib, seaborn)
+NLP 자연어 처리)
+텍스트 전처리 (nltk)
+텍스트 정규화 → 소문자 변환 → 토큰화 → 불용어 제거 → 표제어 추출
+NMF 토픽 모델링 (Scikit-learn)
+TFIDF 벡터화 → NMF 토픽모델링
+주요 키워드를 추출하여 해석하는 것이 분석 목표이기에, 단어의 중요도를 계산하는 TFIDF 벡터화가 필요하다 판단했습니
+다.
+리뷰와 같이 비교적 짧은 길이의 텍스트에서 토픽을 추출하기 위해서는 문서가 토픽의 합이라 가정하는 NMF 토픽 모델링 기
+법을 사용하는 것이 적절하다 판단했습니다.
+토픽 결정은 k=1030 탐색 후 해석 가능성과 중복 최소 기준으로 20 선택하였습니다.
+Bert 기반 이진 감성 분류 (transformer: distilbert model)
+전처리 전 리뷰 데이터 사용
+맥락을 반영하는 트랜스포머 모델을 사용하기 때문에 전처리 시 오히려 정확도가 낮아질 수 있다고 판단하여, 텍스트 전처리
+이전의 원문을 사용하여 감성 분석을 진행했습니다.
+회귀 분석
+Beta 회귀 모형 (Statsmodels)
+종속변수: 유용성 비율
+독립변수: 토픽 가중치
+통제변수: 리뷰 길이(log변환), 가독성 지수, 감성(polarity)
+기타 통계 방법론
+T-test SciPy)
+분석결과
+“상품 설명에 없는, 리뷰어의 솔직한 이야기를 듣고 싶어요.ˮ
+토픽 모델링 결과 해석 (20개)
+Topic 0 제품의 맛과 전반적인 품질 만족도 관련 리뷰
+taste, taste like, bad, good, taste good, horrible, bitter, sweet, awful, better
+Topic 1 커피의 로스팅 상태 및 머신 호환성 관련 리뷰
+coffee, cup, bean, roast, brew, grind, cups, cup coffee, machine, keurig
+Topic 2 차(Tea)의 성분 관련 리뷰
+tea, green, green tea, drink, leaf, cup, brew, black, loose, weak
+Topic 3 배송 상태 및 고객 서비스(환불/교환) 관련 리뷰
+receive, send, return, date, customer, say, service, arrive, refund, disappoint
+Topic 4 반려견 간식의 안전성 및 부작용 관련 리뷰
+dog, treat, dog food, chew, food, chicken, vet, pet, love, feed
+Topic 5 제품의 원재료 및 성분 표기 관련 리뷰
+sugar, ingredient, syrup, corn, list, contain, corn syrup, natural, organic, ingredient list
+Topic 6 초콜릿의 배송 상태 및 변질 여부 관련 리뷰
+chocolate, bar, dark, cocoa, hot, milk, melt, cooky, peanut, white
+아마존 리뷰 데이터를 활용한 건설적 비판 리뷰 탐색 프로젝트 3
+
+=== PAGE 4 ===
+
+Topic 7 반려묘 사료의 기호성 및 영양 성분 관련 리뷰
+food, cat, eat, pet, dry, feed, baby, grain, meat, vet
+Topic 8 제품 가격 및 온/오프라인 가격 비교 관련 리뷰
+price, store, pay, grocery, local, grocery store, 99, sell, 00, cost
+Topic 9 제품 포장 상태 및 수량 정확도 관련 리뷰
+box, pack, open, arrive, inside, cereal, damage, wrap, gift, cooky
+Topic 10 제품 위생 및 이미지 일치 여부 관련 리뷰
+bag, open, chip, pound, plastic, come, bean, piece, popcorn, throw
+Topic 11 제품의 풍미 및 식감 관련 리뷰
+flavor, artificial, salt, disappoint, vanilla, love, sauce, natural, add, real
+Topic 12 음료의 효능 및 섭취 반응 관련 리뷰
+water, bottle, coconut, drink, juice, plastic, hot, glass, add, milk
+Topic 13 제품 제조국 및 원산지 안전성 관련 리뷰
+make, china, make china, usa, treat, pet, country, know, food, chicken
+Topic 14 제품의 가성비 및 구매 가치 관련 리뷰
+money, waste, waste money, save, save money, worth, throw, spend, horrible, total
+Topic 15 제품의 신선도 및 구성품 관련 리뷰
+candy, hard, stale, piece, gift, eat, old, look, chew, disappoint
+Topic 16 오일류의 품질 및 순도 관련 리뷰
+oil, coconut, peanut, butter, fat, peanut butter, use, organic, jar, cook
+Topic 17 글루텐 프리 여부 및 알레르기 성분 정보 관련 리뷰
+gluten, free, gluten free, wheat, flour, rice, mix, bread, contain, soy
+Topic 18 제품의 외형, 크기 및 감각적 특성 관련 리뷰
+like, taste like, smell, look, look like, smell like, say, real, want, cheese
+Topic 19 제품의 실제 성능 및 효과 관련 리뷰
+try, use, eat, think, time, ve, good, work, review, make
+회귀분석 결과
+회귀 계수 시각화 (forest plot)
+분석 결과, 반품/배송(Topic 3), 가격 비교(Topic 8), 가성비(Topic 14), 맛/풍미(Topic 11), 원산지(Topic 13), 제품 신선도(Topic 15), 반려동
+물 간식 안전성(Topic 4)를 언급할 때 유용성이 증가하는 것을 확인했습니다.
+아마존 리뷰 데이터를 활용한 건설적 비판 리뷰 탐색 프로젝트 4
+
+=== PAGE 5 ===
+
+이러한 토픽들은 큰 카테고리로 보았을 때, 제품 안전성 (4,13,15), 구매 후기(3,8,14,11)로 볼 수 있습니다. 다른 토픽 가중치의 계수와 비교해보면,
+제품 페이지에 기재되지 않거나 쉽게 찾아보기 어려운 정보들을 리뷰로 전달했을 때 소비자들이 큰 가치를 느낄 가능성이 높습니다. 본 데이터 세
+트가 ‘식품ʼ관련 제품 카테고리에 해당하는 경험재 속성이 강하다는 것을 고려했을 때, 이는 소비자가 온라인 쇼핑 시 직면하는 ‘정보 비대칭성ʼ
+(information asymmetry) 문제를 타인의 리뷰를 통해 해결하려 한다는 연구 결과와 일치합니다. (Pavlou et al., 2007)
+Topic 19, 18은 단순 성능의 나열이나 외형적 특성 등 제품 페이지에서 쉽게 확인 가능한 정보를 다뤄, 유용성을 높이지 못했습니다. 이를 고려해
+보면 소비자들은 제품 페이지에서 해소하지 못한 불확실성을 리뷰에서 해소하고자 함을 추측할 수 있습니다.
+텍스트 길이와 가독성 지표는 유용성과 정(+)의 관계를 가지는데, 이 또한 단일 리뷰 내에서 소비자들이 해소할 수 있는 불확실성의 수준으로 볼 수
+있습니다. 자세하고, 읽기 쉬운 리뷰는 소비자가 느끼는 불확실성을 효과적으로 해소함을 시사합니다.
+회귀 분석 결과 도출된 감성(Polarity)의 부(-)의 관계는 소비자들이 정보 처리 과정에서 긍정적 정보보다 부정적 정보에 더 큰 가중치를 두는 '부
+정적 편향성(Negativity Bias)'으로 설명될 수 있습니다 (Skowronski & Carlston, 1989).
+T-test 결과
+위 기준들은 토픽 가중치를 통해 계산된 결과입니다. 따라서 정(+)의 관계를 가졌던 토픽들의 가중치가 평균 이상인 그룹과 그렇지 않은 그룹 간 평
+균 유용성의 차이를 검정하여 이 결과가 우연에 의한 것이 아님을 확인하고자 합니다.
+통제 집단 선별 기준 대조군 선별 기준
+유의미한 토픽(3, 4, 8, 11, 13, 14, 15) 중 하나 평균 이상 통제 집단이 아닌 모든 개체
+AND 텍스트 길이 및 가독성 평균 이상
+AND 감성 Polarity 평균 이하
+유용성 비율 분포 (kde plot) 유용성 비율 분포 (box plot)
+분석 결과
+통제 그룹 크기: 860
+대조군 그룹 크기: 20781
+[통제 그룹] 평균: 0.635 / 표준편차: 0.294
+[대조군 그룹] 평균: 0.55 / 표준편차: 0.318
+Welch t-test 결과
+t-statistic: 9.514
+p-value : 0.05
+결과적으로 통제 집단은 대조군에 비해 약 15% 정도 높은 유용성 비율을 보였으며, 이는 통계적으로 유의미했습니다. 시각화 결과를 확인해도
+Selected 그룹이 Other 그룹에 비해 유용성 분포가 더 높은 것을 확인할 수 있습니다.
+리스크 제거 (필터링)
+“이 상품 코스트코에서는 반값입니다.ˮ,
+“어떻게 돈가스에서 쓴맛이 날 수 있죠? 최악이네요.ˮ,
+ˮ반품도 어렵고 굳이 여기서 사야 하는지는 모르겠습니다.ˮ
+위 리뷰들은 가성비 관련 언급, 부정 감성, 구체적인 후기를 다루는 만큼, 소비자 입장에서 도움이 될 가능성이 높습니다. 하지만 이대로 소비자들
+에게 보여줄 수 없습니다. 기업 입장에서 매출에 타격을 줄 수 있는 요소들이 남아있기 때문입니다.
+아마존 리뷰 데이터를 활용한 건설적 비판 리뷰 탐색 프로젝트 5
+
+=== PAGE 6 ===
+
+저희는 단어 기반 필터링 기법을 적용하여 부정 리뷰 공개 시 발생할 수 있는 리스크를 최소화하고자 했습니다. 이를 선정하기 위해 LLM을 사용하
+여 분노 표현, 혐오 표현, 경쟁사 언급과 관련된 단어들을 추출하여 사전을 구성한 후, 3 단계 필터링을 구현했습니다.
+선별 기준 & 필터링 적용 결과
+별점 2점인 리뷰 3,786개에 앞선 T-test 통제 집단 선별 기준을 적용한 후, 3단계 필터링을 적용한 결과 최종적으로 581개가 도출되었습니다.
+결과적으로 앞선 단계를 통해 리뷰들은 소비자들에게 유용하게 인식되어 불확실성을 효과적으로 해소함과 동시에 매출 타격 리스크를 최소화하는
+리뷰를 확보할 수 있게 되었습니다.
+선별 & 비선별 리뷰 비교 테스트
+“캔 찌그러짐 문제에 대해 다르게 표현한 두 리뷰…ˮ
+실제로 선별된 리뷰는 약 15%에 불과하지만 이 리뷰들이 어떤 점에서 다른 리뷰와 다른지 직관적으로 확인하기는 어렵습니다.
+따라서 저는 별점 2점인 리뷰에 대해 임베딩하여 코사인 유사도를 측정하고, 가장 코사인 유사도가 높은 선별, 비선별 리뷰를 하나씩 쌍으로 묶어,
+대표 리뷰를 선정해 비교했습니다.
+→ 유사한 의미의 두 리뷰를 직접 비교하여, 선별 여부에 대한 차이를 직접 확인
+선별 리뷰
+“저는 이 제품을 상당히 많이 주문해 왔습니다. 그중 상당수는 제 딸의 집으로 바로 배송되기도 했고요. 제가 이 글을 쓰는 이유는, 이 패키
+지에 들어있는 캔의 대부분이 찌그러진 상태라는 점을 알리기 위해서입니다. 처음에는 한두 개 정도만 가끔 그런 줄 알았습니다만, 지난번
+배송분을 보니 모든 캔이 찌그러져 있더군요. 정도의 차이만 있을 뿐이었습니다. 하지만 오프라인 매장에서 직접 구매했을 때는 단 한 번도
+찌그러진 제품이 없었습니다. 이는 앞으로 아마존을 통해 이 제품을 구매하는 것을 재고해 보기에 충분한 근거가 된다고 생각합니다. 가격
+차이도 그리 크지 않고요. 캔의 불량한 품질 상태 때문에 제 고양이들이 보툴리누스 중독에 걸리는 일은 결코 원치 않습니다.ˮ
+원문
+I've been ordering a lot of these. Many of these go directly to my daughter's house. This is to let people know that
+most of the cans in these packages are DENTED. In the beginning I had thought it was an occasional can or two but I
+see in the last shipment that all of the cans were dented. It was just a matter of degree. However, when I purchased
+these at the retail store, none were dented. I think this is a good enough reason for me to think twice about buying
+these via Amazon in the future. I don't believe the price difference is all that much. I would hate for my cats to get
+botulism from the poor quality of the cans.
+비선별 리뷰
+“이번 배송분 중 몇몇 캔에는 제품 품질에 영향을 주지 않을 정도의 작은 찌그러짐이 있었습니다. 하지만 캔 측면에 기재된 지침에 따라 업
+체에 전화를 걸어야만 했습니다. 배송된 제품 중 4개의 캔이 완전히 부패(냄새가 끔찍할 정도였습니다)되어 폐기했음을 알리기 위해서였습
+니다. '100% 만족 보장'이라는 광고 문구에도 불구하고, 3일이 지나도록 제 전화에 응답하는 사람은 아무도 없었습니다. 저는 고양이 다섯
+마리를 기르고 있어 이 제품을 아주 많이 구매해 왔습니다. 정확히는, '많이 구매했었지'요. 저는 이제 다시 Evo나, 자사 제품에 책임을 지는
+다른 우수한 브랜드로 돌아가려 합니다.ˮ
+원문
+Several cans in my shipment had small dents that did not affect the quality of the product. However I had to call the
+company as directed on the side of the can to let them know that I threw out four 4 cans of the shipment that had
+rotted (the smell was horrible). Despite advertisement of 100% satisfaction guaranteed, no one has responded to my
+calls in three days. I have five cats and buy a lot of the product, well I used to buy a lot. I'm going back to Evo and/or
+other quality brands that stand behind their products.
+아마존 리뷰 데이터를 활용한 건설적 비판 리뷰 탐색 프로젝트 6
+
+=== PAGE 7 ===
+
+두 리뷰 모두 비슷한 의미에서 작성되어, 높은 유사도를 보였습니다. 하지만 비선별 리뷰는 불만 중심, horrible과 같은 표현, 경쟁사 언급 및 이탈
+언급 등의 요소에서 선별 리뷰와 차이를 보였습니다.
+이렇게 선별된 결과는 보다 정제된 표현과 객관적 사실을 전달하여 고객의 구매결정을 돕는 리뷰로 볼 수 있습니다. 따라서 ‘부정적 리뷰ʼ를 공개해
+야 한다면 고려 대상이 될 수 있습니다.
+전수 조사는 어려워, 이와 같이 대표적 리뷰 두개를 사용하여 프로젝트를 검증하여 결과가 타당함을 확인했습니다.
+한계점 및 향후 방향
+본 연구의 주된 한계점은 리뷰의 '유용성(Helpfulness)' 검증에는 성공하였으나, 이것이 실제 소비자의 구매 의도 방어 효과로 이어지는지 실증적
+으로 규명하지 못했다는 점입니다. 이로 인해 모델의 실질적인 비즈니스 효과를 정량적으로 측정하는 데 어려움이 있었습니다.
+또한, 학습 데이터가 영어권 및 식품 도메인에 편중되어 있고 수집 시점이 과거(2010~2012년)에 머물러 있어, 이를 현재의 국내 시장 트렌드와 언
+어적 특성으로 일반화하기에는 데이터의 시의성과 대표성에 제약이 존재합니다.
+향후에는 LLM등 고도화된 모델을 도입하여 단순 텍스트 매칭을 넘어 문맥과 의미를 심층적으로 파악할 수 있도록 개선할 계획입니다. 만약 기회
+가 된다면, 실제 환경에서의 A/B 테스트를 수행함으로써, 고객이 체감하는 효용성을 직접 측정하고 모델의 비즈니스 타당성을 확보하는 방향으로
+프로젝트를 확장하고자 합니다.
+배운 점 & 느낀 점
+프로젝트 초기에는 LDA 토픽 모델링을 시도했으나, 리뷰처럼 짧은 텍스트에서는
+토픽이 불명확하게 추출되는 문제를 경험했습니다. 이 과정에서 데이터 특성에
+따라 NMF가 더 적합할 수 있음을 직접 확인했고, 단순히 "널리 쓰이는 방법"이
+아닌 문제에 맞는 방법을 선택하는 안목을 키웠습니다.
+종속변수가 0~1 사이 비율이라는 점을 간과하고 OLS 회귀를 먼저 적용했다가,
+예측값이 범위를 벗어나는 문제를 발견했습니다. 이를 통해 Beta 회귀의
+필요성을 체감했고, 데이터 유형에 따른 모델 선택이 결과 해석에 큰 영향을
+미친다는 것을 배웠습니다.
+본 프로젝트의 가장 큰 한계는 2010~2012년 데이터를 사용했다는 점입니다.
+향후 유사 프로젝트를 진행한다면, 최신 데이터 확보를 최우선으로 두고,
+가능하다면 실제 플랫폼에서의 A/B 테스트까지 설계하여 비즈니스 임팩트를
+정량화하는 방향으로 확장하고 싶습니다.
+참고문헌
+ Mudambi, S. M., & Schuff, D. 2010. What makes a helpful online review? A study of customer reviews on Amazon. com.
+MIS Quarterly, 341, 185200.
+ Skowronski, J. J., & Carlston, D. E. 1989. Negativity and extremity biases in impression formation: A review of
+explanations. Psychological Bulletin, 1051, 131142.
+ Doh, S.J., & Hwang, J.S. 2009. How information about other consumers' responses and consumer motivations affects
+the credibility of commercial word-of-mouth in online communities. Journal of Advertising Research, 492, 193203.
+아마존 리뷰 데이터를 활용한 건설적 비판 리뷰 탐색 프로젝트 7
+
